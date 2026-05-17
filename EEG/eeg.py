@@ -35,6 +35,7 @@ print(f"EEG channels: {len(eeg_picks)}")
 # ============================================
 
 raw.filter(0.5, 70.0, fir_design="firwin")
+raw_no_notch = raw.copy()
 raw.notch_filter(60.0)
 
 # ============================================
@@ -188,7 +189,7 @@ ax3.legend(fontsize=8, loc="upper right")
 ax4 = fig.add_subplot(4, 1, 4)
 
 spec_ch = display_names[len(display_names) // 2]
-spec_idx = display_names.index(spec_ch)
+spec_idx = raw.ch_names.index(spec_ch)
 spec_data = raw[spec_idx][0][0]
 
 f_spec, t_spec, Sxx = spectrogram(
@@ -231,6 +232,61 @@ fig.suptitle(
     y=0.995,
 )
 plt.tight_layout()
+
+# ============================================
+# Notch filter comparison (second window)
+# ============================================
+
+nperseg = int(2 * fs)
+noverlap = int(fs)
+
+
+def channel_spectrogram_db(raw_data, channel_index):
+    signal = raw_data[channel_index][0][0]
+    f_axis, t_axis, power = spectrogram(
+        signal,
+        fs=fs,
+        nperseg=nperseg,
+        noverlap=noverlap,
+    )
+    return f_axis, t_axis, 10 * np.log10(power + 1e-20)
+
+
+f_no, t_no, spec_no_db = channel_spectrogram_db(raw_no_notch, spec_idx)
+f_yes, t_yes, spec_yes_db = channel_spectrogram_db(raw, spec_idx)
+
+# Shared color scale so differences are visible
+vmin = min(np.percentile(spec_no_db, 5), np.percentile(spec_yes_db, 5))
+vmax = max(np.percentile(spec_no_db, 95), np.percentile(spec_yes_db, 95))
+
+fig_notch = plt.figure(figsize=(14, 5))
+fig_notch.suptitle(
+    f"Spectrogram comparison — {spec_ch} | {edf_path.name}",
+    fontsize=13,
+)
+
+ax_no = fig_notch.add_subplot(1, 2, 1)
+mesh_no = ax_no.pcolormesh(
+    t_no, f_no, spec_no_db, shading="gouraud", cmap="magma", vmin=vmin, vmax=vmax
+)
+ax_no.set_ylim(0, 70)
+# ax_no.axhline(60, color="cyan", linewidth=0.8, linestyle="--", alpha=0.8)
+ax_no.set_title("Bandpass only (no notch)")
+ax_no.set_xlabel("Time (s)")
+ax_no.set_ylabel("Frequency (Hz)")
+
+ax_yes = fig_notch.add_subplot(1, 2, 2)
+mesh_yes = ax_yes.pcolormesh(
+    t_yes, f_yes, spec_yes_db, shading="gouraud", cmap="magma", vmin=vmin, vmax=vmax
+)
+ax_yes.set_ylim(0, 70)
+# ax_yes.axhline(60, color="cyan", linewidth=0.8, linestyle="--", alpha=0.8)
+ax_yes.set_title("Bandpass + 60 Hz notch")
+ax_yes.set_xlabel("Time (s)")
+ax_yes.set_ylabel("Frequency (Hz)")
+
+fig_notch.colorbar(mesh_yes, ax=[ax_no, ax_yes], label="Power (dB)", shrink=0.9)
+fig_notch.tight_layout()
 
 # ============================================
 # Show plots
