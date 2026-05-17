@@ -122,18 +122,27 @@ spo2 = np.clip(spo2, 70, 100)
 print(f"Estimated SpO2: {spo2:.1f}%")
 
 # ============================================
+# Fourier Transform
+# ============================================
+
+n = len(ppg)
+spectrum = np.fft.rfft(ppg)
+freqs_fft = np.fft.rfftfreq(n, d=1 / fs)
+magnitude = np.abs(spectrum) / n
+
+# ============================================
 # Plot Results
 # ============================================
 
 time = np.arange(len(ppg)) / fs
 
-plt.figure(figsize=(14, 8))
+plt.figure(figsize=(14, 10))
 
 # --------------------------------------------
 # Raw vs filtered PPG
 # --------------------------------------------
 
-plt.subplot(2, 1, 1)
+plt.subplot(3, 1, 1)
 
 plt.plot(time, ppg_raw,
          label='Raw PPG',
@@ -158,7 +167,7 @@ plt.legend()
 # Heart rate trend
 # --------------------------------------------
 
-plt.subplot(2, 1, 2)
+plt.subplot(3, 1, 2)
 
 hr_time = peaks[1:] / fs
 
@@ -167,6 +176,19 @@ plt.plot(hr_time, hr)
 plt.title("Heart Rate Trend")
 plt.xlabel("Time (s)")
 plt.ylabel("BPM")
+
+# --------------------------------------------
+# Fourier magnitude spectrum
+# --------------------------------------------
+
+plt.subplot(3, 1, 3)
+
+plt.plot(freqs_fft, magnitude)
+plt.xlim(0, min(15, fs / 2))
+
+plt.title("Fourier Transform (Magnitude Spectrum)")
+plt.xlabel("Frequency (Hz)")
+plt.ylabel("|X(f)|")
 
 plt.tight_layout()
 plt.show()
