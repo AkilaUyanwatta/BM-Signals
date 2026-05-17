@@ -35,7 +35,7 @@ print(f"EEG channels: {len(eeg_picks)}")
 # ============================================
 
 raw.filter(0.5, 70.0, fir_design="firwin")
-# raw.notch_filter(60.0)
+raw.notch_filter(60.0)
 
 # ============================================
 # EEG band definitions
